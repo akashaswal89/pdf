@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Google Docs PDF Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px 30px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        
+        .main-content {
+            display: flex;
+            gap: 20px;
+            padding: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .editor-section {
+            flex: 1.5;
+            min-width: 500px;
+        }
+        
+        .titles-section {
+            flex: 1;
+            min-width: 350px;
+        }
+        
+        .section-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* Content Area - Preserves Google Docs Formatting */
+        .content-area {
+            
+            border-radius: 12px;
+            padding: 30px;
+            min-height: 550px;
+            background: white;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            overflow-y: auto;
+            transition: all 0.3s;
+        }
+        
+        .content-area:focus {
+            outline: none;
+            border-color: #5a67d8;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        /* Preserve all Google Docs styles */
+        .content-area h1, .content-area h2, .content-area h3 {
+            margin: 15px 0 10px 0;
+        }
+        .content-area h1 { font-size: 28px; }
+        .content-area h2 { font-size: 24px; }
+        .content-area h3 { font-size: 20px; }
+        .content-area p { margin: 10px 0; }
+        .content-area ul, .content-area ol { margin: 10px 0 10px 30px; }
+        .content-area b, .content-area strong { font-weight: bold; }
+        .content-area i, .content-area em { font-style: italic; }
+        .content-area u { text-decoration: underline; }
+        
+        .title-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+        
+        .title-item input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .title-item input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        button:hover {
+            background: #5a67d8;
+            transform: translateY(-1px);
+        }
+        
+        .btn-danger {
+            background: #f56565;
+            padding: 8px 15px;
+        }
+        
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+        
+        .btn-success {
+            background: #48bb78;
+        }
+        
+        .btn-success:hover {
+            background: #38a169;
+        }
+        
+        .bulk-area textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .status.success {
+            background: #c6f6d5;
+            color: #22543d;
+            border-left: 4px solid #48bb78;
+        }
+        
+        .status.error {
+            background: #fed7d7;
+            color: #742a2a;
+            border-left: 4px solid #f56565;
+        }
+        
+        .status.info {
+            background: #bee3f8;
+            color: #2c5282;
+            border-left: 4px solid #4299e1;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        hr {
+            margin: 15px 0;
+            border: none;
+            border-top: 1px solid #e2e8f0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #48bb78;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+        
+        .info-box {
+            margin-top: 15px;
+            padding: 12px;
+            background: #e6f7ff;
+            border-radius: 8px;
+            font-size: 13px;
+            border-left: 4px solid #1890ff;
+        }
+        
+        .info-box strong {
+            color: #1890ff;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            .editor-section, .titles-section {
+                min-width: auto;
+            }
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 Google Docs PDF Generator</h1>
+            <p>Copy-paste from Google Docs • Preserves all formatting • Bulk PDF generation</p>
+        </div>
+        
+        <div class="main-content">
+            <!-- Left Side - Content Area -->
+            <div class="editor-section">
+                <div class="section-card">
+                    <div class="section-title">
+                        📝 Content Area
+                        <span style="font-size: 12px; font-weight: normal; background: #e2e8f0; padding: 2px 8px; border-radius: 20px;">
+                            Paste from Google Docs
+                        </span>
+                    </div>
+                    
+                    <!-- Content Area - Paste Google Docs content here -->
+                    <div id="contentArea" class="content-area" contenteditable="true">
+                        <h1>📋 Sample Document</h1>
+                        <p><b>Instructions:</b> Simply copy content from Google Docs and paste here.</p>
+                        <p><i>All formatting will be preserved - bold, italic, colors, fonts, lists, and alignment.</i></p>
+                        <p style="color: #2c5282;"><b>Note:</b> The content above will be the SAME in every PDF. Only the filename will change.</p>
+                        <hr>
+                        <p><b>Example Invoice Format:</b></p>
+                        <p><u>Invoice #:</u> INV-2026-001<br>
+                        <u>Date:</u> March 28, 2026<br>
+                        <u>Amount:</u> $1,500.00<br>
+                        <u>Status:</u> <span style="color: #008000;">Paid ✓</span></p>
+                        <ul>
+                            <li>Service charges: $1,200.00</li>
+                            <li>Tax: $300.00</li>
+                        </ul>
+                        <p><b>Total: $1,500.00</b></p>
+                        <p><i>Thank you for your business!</i></p>
+                    </div>
+                    
+                    <div class="info-box">
+                        <strong>💡 How to use:</strong><br>
+                        1. Copy content from Google Docs (Ctrl+C)<br>
+                        2. Paste here (Ctrl+V) - All formatting preserved automatically<br>
+                        3. Add titles on the right side<br>
+                        4. Click "Generate All PDFs"<br>
+                        <br>
+                        <strong>✅ Preserves:</strong> Bold, Italic, Underline, Colors, Fonts, Lists, Alignment, Headings
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Side - Titles Management -->
+            <div class="titles-section">
+                <div class="section-card">
+                    <div class="section-title">
+                        🏷️ PDF Titles
+                    </div>
+                    
+                    <div id="titlesList">
+                        <div class="title-item">
+                            <input type="text" placeholder="PDF filename" value="Document_001">
+                            <button class="btn-danger" onclick="removeTitle(this)">✖</button>
+                        </div>
+                        <div class="title-item">
+                            <input type="text" placeholder="PDF filename" value="Document_002">
+                            <button class="btn-danger" onclick="removeTitle(this)">✖</button>
+                        </div>
+                        <div class="title-item">
+                            <input type="text" placeholder="PDF filename" value="Document_003">
+                            <button class="btn-danger" onclick="removeTitle(this)">✖</button>
+                        </div>
+                    </div>
+                    
+                    <button onclick="addTitle()" style="width: 100%; margin-top: 10px;">+ Add Single Title</button>
+                    
+                    <hr>
+                    
+                    <div class="bulk-area">
+                        <div class="section-title" style="font-size: 14px;">📦 Bulk Import (One per line)</div>
+                        <textarea id="bulkTitles" rows="5" placeholder="Paste titles here, one per line:&#10;Invoice_January_2026&#10;Invoice_February_2026&#10;Report_Q1_2026&#10;Client_Project_Alpha&#10;Final_Document_v1"></textarea>
+                        <button onclick="loadBulkTitles()" class="btn-success" style="width: 100%; margin-top: 8px;">📥 Load Bulk Titles</button>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="action-buttons">
+                        <button id="generateBtn" onclick="generatePDFs()" style="flex: 2;">🚀 Generate All PDFs</button>
+                        <button onclick="clearAllTitles()" class="btn-danger" style="flex: 1;">🗑️ Clear All</button>
+                    </div>
+                    
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    
+                    <div id="status" class="status"></div>
+                    
+                    <div style="margin-top: 15px; font-size: 12px; color: #718096; text-align: center;">
+                        ⚡ Unlimited titles • Unlimited content • Preserves Google Docs formatting
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Add title
+        function addTitle() {
+            const container = document.getElementById('titlesList');
+            const newItem = document.createElement('div');
+            newItem.className = 'title-item';
+            newItem.innerHTML = `
+                <input type="text" placeholder="PDF filename" value="New_Title_${Date.now()}">
+                <button class="btn-danger" onclick="removeTitle(this)">✖</button>
+            `;
+            container.appendChild(newItem);
+        }
+        
+        // Remove title
+        function removeTitle(btn) {
+            const container = document.getElementById('titlesList');
+            if (container.children.length > 1) {
+                btn.parentElement.remove();
+            } else {
+                showStatus("❌ At least one title is required!", "error");
+            }
+        }
+        
+        // Load bulk titles
+        function loadBulkTitles() {
+            const bulkText = document.getElementById('bulkTitles').value;
+            const titles = bulkText.split('\n').filter(t => t.trim().length > 0);
+            
+            if (titles.length === 0) {
+                showStatus("❌ No valid titles found!", "error");
+                return;
+            }
+            
+            const container = document.getElementById('titlesList');
+            container.innerHTML = '';
+            
+            titles.forEach(title => {
+                const newItem = document.createElement('div');
+                newItem.className = 'title-item';
+                newItem.innerHTML = `
+                    <input type="text" placeholder="PDF filename" value="${escapeHtml(title.trim())}">
+                    <button class="btn-danger" onclick="removeTitle(this)">✖</button>
+                `;
+                container.appendChild(newItem);
+            });
+            
+            showStatus(`✅ Successfully loaded ${titles.length} titles!`, "success");
+        }
+        
+        // Clear titles
+        function clearAllTitles() {
+            const container = document.getElementById('titlesList');
+            container.innerHTML = '';
+            const defaultItem = document.createElement('div');
+            defaultItem.className = 'title-item';
+            defaultItem.innerHTML = `
+                <input type="text" placeholder="PDF filename" value="Default_Document">
+                <button class="btn-danger" onclick="removeTitle(this)">✖</button>
+            `;
+            container.appendChild(defaultItem);
+            showStatus("🗑️ All titles cleared", "info");
+        }
+        
+        // Show status
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = `status ${type}`;
+            statusDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                if (statusDiv.className !== 'status error') {
+                    statusDiv.style.display = 'none';
+                }
+            }, 4000);
+        }
+        
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Generate PDF using html2canvas + jsPDF
+        async function generatePDFs() {
+            const contentElement = document.getElementById('contentArea');
+            const titleInputs = document.querySelectorAll('#titlesList input');
+            const titles = Array.from(titleInputs).map(input => input.value.trim()).filter(t => t !== '');
+            
+            if (titles.length === 0) {
+                showStatus("❌ Please add at least one title!", "error");
+                return;
+            }
+            
+            const generateBtn = document.getElementById('generateBtn');
+            generateBtn.disabled = true;
+            generateBtn.textContent = '⏳ Generating PDFs...';
+            
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            progressBar.style.display = 'block';
+            
+            let successCount = 0;
+            
+            for (let i = 0; i < titles.length; i++) {
+                const title = titles[i];
+                const safeFilename = title.replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
+                
+                try {
+                    // Update progress
+                    const percent = ((i + 1) / titles.length) * 100;
+                    progressFill.style.width = percent + '%';
+                    showStatus(`📄 Generating ${i+1}/${titles.length}: ${title}.pdf...`, "info");
+                    
+                    // Capture the content as canvas
+                    const canvas = await html2canvas(contentElement, {
+                        scale: 2,
+                        backgroundColor: '#ffffff',
+                        logging: false,
+                        useCORS: true
+                    });
+                    
+                    const imgData = canvas.toDataURL('image/png');
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: 'a4'
+                    });
+                    
+                    const imgWidth = 190; // A4 width in mm
+                    const pageHeight = 277; // A4 height in mm
+                    const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                    let heightLeft = imgHeight;
+                    let position = 10;
+                    
+                    // Add first page
+                    pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                    
+                    // Add more pages if needed
+                    while (heightLeft > 0) {
+                        position = heightLeft - imgHeight;
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'PNG', 10, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+                    }
+                    
+                    // Save PDF
+                    pdf.save(safeFilename);
+                    successCount++;
+                    
+                    // Small delay between downloads
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                    
+                } catch (error) {
+                    console.error('Error:', error);
+                    showStatus(`❌ Failed: ${title}. Error: ${error.message}`, "error");
+                    break;
+                }
+            }
+            
+            progressBar.style.display = 'none';
+            
+            if (successCount === titles.length) {
+                showStatus(`🎉 SUCCESS! ${successCount} PDFs generated and downloaded! Check your downloads folder.`, "success");
+            } else if (successCount > 0) {
+                showStatus(`⚠️ Partial success: ${successCount} of ${titles.length} PDFs generated.`, "error");
+            } else {
+                showStatus(`❌ Failed to generate PDFs. Please try again.`, "error");
+            }
+            
+            generateBtn.disabled = false;
+            generateBtn.textContent = '🚀 Generate All PDFs';
+        }
+        
+        // Preserve formatting when pasting from Google Docs
+        document.getElementById('contentArea').addEventListener('paste', function(e) {
+            e.preventDefault();
+            
+            // Get pasted content
+            const text = (e.clipboardData || window.clipboardData).getData('text/html');
+            
+            if (text) {
+                // Paste with HTML formatting preserved
+                document.execCommand('insertHTML', false, text);
+            } else {
+                // Fallback to plain text
+                const plainText = (e.clipboardData || window.clipboardData).getData('text/plain');
+                document.execCommand('insertText', false, plainText);
+            }
+        });
+    </script>
+</body>
+</html>
